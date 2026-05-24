@@ -243,8 +243,8 @@ Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para detalhes.
 ## 👨‍💻 Autor
 
 **Seu Nome**
-- GitHub: [@seu-usuario](https://github.com/seu-usuario)
-- Email: seu.email@example.com
+- GitHub: https://github.com/IINeyonie.
+- Email: nicolas.rafael.dev@gmail.com
 
 ## 📞 Suporte
 
