@@ -1,0 +1,6 @@
+2026/05/23-22:41:06.452 2a30 Creating DB C:\Users\Nick2\AppData\Local\Temp\flutter_tools.1f90664d\flutter_tools_chrome_device.403dba56\Default\IndexedDB\http_localhost_53483.indexeddb.leveldb since it was missing.
+2026/05/23-22:41:06.460 2a30 Reusing MANIFEST C:\Users\Nick2\AppData\Local\Temp\flutter_tools.1f90664d\flutter_tools_chrome_device.403dba56\Default\IndexedDB\http_localhost_53483.indexeddb.leveldb/MANIFEST-000001
+2026/05/23-22:41:06.499 59f4 Level-0 table #5: started
+2026/05/23-22:41:06.501 59f4 Level-0 table #5: 1311 bytes OK
+2026/05/23-22:41:06.503 59f4 Delete type=0 #3
+2026/05/23-22:41:06.504 1824 Manual compaction at level-0 from '\x00\x01\x00\x00\x00' @ 72057594037927935 : 1 .. '\x00\x02\x00\x00\x00' @ 0 : 0; will stop at (end)
