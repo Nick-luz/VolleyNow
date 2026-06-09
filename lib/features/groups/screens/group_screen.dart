@@ -136,13 +136,12 @@ class _GroupScreenState extends State<GroupScreen> {
                     builder: (context, eventSnapshot) {
                       if (eventSnapshot.connectionState ==
                           ConnectionState.waiting) {
-                        return const Center(child: CircularProgressIndicator());
+                        return const SizedBox(
+                          height: 120,
+                          child: Center(child: CircularProgressIndicator()),
+                        );
                       }
-                      if (eventSnapshot.hasError) {
-                        return const Center(
-                            child: Text('Erro ao carregar os eventos.'));
-                      }
-
+                      
                       final int eventCount =
                           eventSnapshot.hasData ? eventSnapshot.data! : 0;
 

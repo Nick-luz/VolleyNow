@@ -1,0 +1,14 @@
+
+
+
+Perfil:
+
+->Adicionar mudança de foto de perfil
+->Adicionar mudança de email e senha
+->Adicionar mudança de nome
+->Adicionar status (livre, ocupado, etc)
+
+
+Eventos:
+-> Ao clicar em aceitar ou recusar abrir um modal de confirmação (para evitar missclick)
+->Ao clicar em aceitar ou recusar atualizar a tela para tirar os dois botões e deixar somente ver times 

@@ -39,8 +39,25 @@ class GroupService {
     return _firestore
         .collection('groups')
         .where('members', arrayContains: currentUser.uid)
-        .orderBy('createdAt', descending: true)
-        .snapshots();
+        .snapshots()
+        .map((snapshot) {
+          // Ordena localmente por createdAt (descendente)
+          final docs = snapshot.docs.toList();
+          docs.sort((a, b) {
+            final aDate = (a.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
+            final bDate = (b.data() as Map<String, dynamic>)['createdAt'] as Timestamp?;
+            return (bDate?.toDate() ?? DateTime(2000))
+                .compareTo(aDate?.toDate() ?? DateTime(2000));
+          });
+          return _createFilteredSnapshot(snapshot, docs);
+        });
+  }
+
+  /// Helper para criar um snapshot com documentos reordenados
+  QuerySnapshot _createFilteredSnapshot(
+      QuerySnapshot original, List<DocumentSnapshot> docs) {
+    // Retorna um snapshot com os docs reordenados
+    return _ReorderedQuerySnapshot(original, docs);
   }
 
   Stream<DocumentSnapshot> getGroupDetails(String groupId) {
@@ -174,4 +191,27 @@ class GroupService {
         "Entre no meu grupo de Volei: '$groupName'! Entre pelo link: $inviteLink";
     await Share.share(text);
   }
+}
+
+/// Wrapper para QuerySnapshot com documentos reordenados
+class _ReorderedQuerySnapshot implements QuerySnapshot {
+  final QuerySnapshot _original;
+  final List<DocumentSnapshot> _reorderedDocs;
+
+  _ReorderedQuerySnapshot(this._original, this._reorderedDocs);
+
+  @override
+  List<QueryDocumentSnapshot> get docs => _reorderedDocs.cast<QueryDocumentSnapshot>();
+
+  @override
+  int get size => _reorderedDocs.length;
+
+  @override
+  bool get empty => _reorderedDocs.isEmpty;
+
+  @override
+  List<DocumentChange> get docChanges => _original.docChanges;
+
+  @override
+  SnapshotMetadata get metadata => _original.metadata;
 }

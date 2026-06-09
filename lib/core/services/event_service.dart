@@ -317,11 +317,32 @@ class EventService {
   }
 
   Stream<int> getUpcomingEventsCount(String groupId) {
-    return _firestore
-        .collection('events')
-        .where('groupId', isEqualTo: groupId)
-        .where('eventDate', isGreaterThanOrEqualTo: Timestamp.now())
-        .snapshots()
-        .map((snapshot) => snapshot.docs.length);
+    try {
+      return _firestore
+          .collection('events')
+          .where('groupId', isEqualTo: groupId)
+          .snapshots()
+          .map((snapshot) {
+            // Filtra eventos com eventDate válida (pode não ter sido definida ainda)
+            final upcomingEvents = snapshot.docs.where((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              final eventDate = data['eventDate'];
+              
+              // Se não tiver eventDate, é um evento em votação de datas
+              if (eventDate == null) return true;
+              
+              // Se tiver, verifica se ainda não passou
+              if (eventDate is Timestamp) {
+                return eventDate.toDate().isAfter(DateTime.now());
+              }
+              return false;
+            }).toList();
+            
+            return upcomingEvents.length;
+          });
+    } catch (e) {
+      debugPrint("Erro ao buscar contagem de eventos: $e");
+      return Stream.value(0);
+    }
   }
 }
