@@ -472,11 +472,14 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                                 _confirmationDeadlineDate = date;
                                 _confirmationDeadlineTime = time;
                               })),
-                      const SizedBox(height: 16),
-                      const Text('Configuração da Partida',
+                        const SizedBox(height: 24),
+                        const Center(
+                        child: Text('Configuração da Partida',
                           style: TextStyle(
-                              color: corPrincipal,
-                              fontWeight: FontWeight.bold)),
+                            color: corPrincipal,
+                            fontWeight: FontWeight.bold)),
+                        ),
+                        const SizedBox(height: 12),
                       _buildDropdown(
                           label: 'Jogadores por Time',
                           hint: 'Automático',
@@ -499,6 +502,8 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                             'Balanceado Sequencial',
                             'Balanceado Inteligente'
                           ],
+                          tooltipMessage:
+                              'Aleatório: distribui sem critério de força.\n\nBalanceado Sequencial: monta os times tentando equilibrar a soma de habilidade.\n\nBalanceado Inteligente: mistura jogadores por faixas de habilidade antes de distribuir.',
                           onChanged: (val) => _drawMethod = val),
                       const SizedBox(height: 16),
                       const Text('Convidar Membros',
@@ -741,13 +746,42 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
       {required String label,
       required String hint,
       required List<String> items,
+      String? tooltipMessage,
       required void Function(String?) onChanged}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            style: const TextStyle(
-                color: corPrincipal, fontWeight: FontWeight.bold)),
+        Row(
+          children: [
+            Text(label,
+                style: const TextStyle(
+                    color: corPrincipal, fontWeight: FontWeight.bold)),
+            if (tooltipMessage != null) ...[
+              const SizedBox(width: 6),
+              Tooltip(
+                message: tooltipMessage,
+                triggerMode: TooltipTriggerMode.tap,
+                waitDuration: const Duration(milliseconds: 150),
+                showDuration: const Duration(seconds: 6),
+                preferBelow: false,
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: corPrincipal.withOpacity(0.12),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: corPrincipal.withOpacity(0.35)),
+                  ),
+                  child: const Icon(
+                    Icons.help_outline,
+                    size: 12,
+                    color: corPrincipal,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
           decoration: InputDecoration(

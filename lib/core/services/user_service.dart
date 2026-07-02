@@ -77,37 +77,6 @@ class UserService {
     }
   }
 
-  /// Envia e-mail de verificação para o novo endereço.
-  /// O e-mail no Firestore/Auth só é atualizado após o utilizador clicar no link.
-  Future<void> updateUserEmail(String uid, String newEmail) async {
-    if (newEmail.isEmpty) throw Exception('Email não pode estar vazio');
-
-    try {
-      if (_auth.currentUser?.uid == uid) {
-        await _auth.currentUser?.verifyBeforeUpdateEmail(newEmail);
-      }
-
-      debugPrint("[UserService] E-mail de verificação enviado para: $newEmail");
-    } catch (e) {
-      debugPrint("[UserService] Erro ao enviar verificação de email: $e");
-      rethrow;
-    }
-  }
-
-  /// Atualiza a senha do utilizador no Firebase Auth.
-  Future<void> updateUserPassword(String newPassword) async {
-    if (newPassword.isEmpty) throw Exception('Senha não pode estar vazia');
-    if (newPassword.length < 6) throw Exception('Senha deve ter pelo menos 6 caracteres');
-
-    try {
-      await _auth.currentUser?.updatePassword(newPassword);
-      debugPrint("[UserService] Senha atualizada com sucesso");
-    } catch (e) {
-      debugPrint("[UserService] Erro ao atualizar senha: $e");
-      rethrow;
-    }
-  }
-
   /// Atualiza o status do utilizador no Firestore.
   Future<void> updateUserStatus(String uid, String status) async {
     if (status.isEmpty) throw Exception('Status não pode estar vazio');

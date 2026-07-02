@@ -168,174 +168,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // ── EDITAR EMAIL ────────────────────────────────────────────────────────────
-  void _showEditEmailDialog(String currentEmail) {
-    final TextEditingController emailController =
-        TextEditingController(text: currentEmail);
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Editar E-mail',
-            style: TextStyle(fontWeight: FontWeight.bold)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: emailController,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                labelText: 'Novo e-mail',
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10)),
-                prefixIcon: const Icon(Icons.email_outlined),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Um e-mail de confirmação será enviado para o novo endereço.',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final newEmail = emailController.text.trim();
-              if (newEmail.isEmpty || _currentUser == null) return;
-              try {
-                await _userService.updateUserEmail(
-                    _currentUser!.uid, newEmail);
-                if (mounted) {
-                  Navigator.pop(context);
-                  _showSnack(
-                      'Verifique o novo e-mail para confirmar a alteração.');
-                }
-              } catch (e) {
-                if (mounted) _showSnack('Erro: $e', isError: true);
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: corPrincipal,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            child: const Text('Salvar'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ── EDITAR SENHA ────────────────────────────────────────────────────────────
-  void _showEditPasswordDialog() {
-    final TextEditingController passwordController = TextEditingController();
-    final TextEditingController confirmController = TextEditingController();
-    final _formKey = GlobalKey<FormState>();
-    bool obscureNew = true;
-    bool obscureConfirm = true;
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Editar Senha',
-              style: TextStyle(fontWeight: FontWeight.bold)),
-          content: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: passwordController,
-                  obscureText: obscureNew,
-                  decoration: InputDecoration(
-                    labelText: 'Nova senha',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(obscureNew
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
-                      onPressed: () =>
-                          setDialogState(() => obscureNew = !obscureNew),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) return 'Digite a nova senha';
-                    if (v.length < 6) return 'Mínimo 6 caracteres';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: confirmController,
-                  obscureText: obscureConfirm,
-                  decoration: InputDecoration(
-                    labelText: 'Confirmar senha',
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(obscureConfirm
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
-                      onPressed: () => setDialogState(
-                          () => obscureConfirm = !obscureConfirm),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v != passwordController.text)
-                      return 'As senhas não coincidem';
-                    return null;
-                  },
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                if (!_formKey.currentState!.validate()) return;
-                try {
-                  await _userService
-                      .updateUserPassword(passwordController.text);
-                  if (mounted) {
-                    Navigator.pop(context);
-                    _showSnack('Senha atualizada com sucesso!');
-                  }
-                } catch (e) {
-                  if (mounted) _showSnack('Erro: $e', isError: true);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: corPrincipal,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
-              ),
-              child: const Text('Salvar'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // ── ALTERAR STATUS ──────────────────────────────────────────────────────────
   void _showEditStatusDialog(String currentStatus) {
     showModalBottomSheet(
@@ -567,13 +399,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       const Divider(height: 1, indent: 56),
                       _buildInfoTile(
-                        icon: Icons.email_outlined,
-                        label: 'E-mail',
-                        value: email,
-                        onTap: () => _showEditEmailDialog(email),
-                      ),
-                      const Divider(height: 1, indent: 56),
-                      _buildInfoTile(
                         icon: Icons.circle_outlined,
                         label: 'Status',
                         value: status,
@@ -585,19 +410,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // ── CARD SEGURANÇA ───────────────────────────────────────────
-                Card(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                  elevation: 0,
-                  color: Colors.white,
-                  child: _buildInfoTile(
-                    icon: Icons.lock_outline,
-                    label: 'Senha',
-                    value: '••••••••',
-                    onTap: _showEditPasswordDialog,
-                  ),
-                ),
                 const SizedBox(height: 24),
 
                 // ── BOTÃO SAIR ───────────────────────────────────────────────
