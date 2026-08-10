@@ -1,5 +1,6 @@
 import 'package:app_volei/core/services/event_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:app_volei/app/theme/app_colors.dart';
@@ -8,12 +9,14 @@ class EditEventSheet extends StatefulWidget {
   final String eventId;
   final Map<String, dynamic> initialData;
   final EventService eventService;
+    final String? currentUserId;
 
   const EditEventSheet(
       {super.key,
       required this.eventId,
       required this.initialData,
-      required this.eventService});
+      required this.eventService,
+      this.currentUserId});
 
   @override
   State<EditEventSheet> createState() => _EditEventSheetState();
@@ -25,6 +28,8 @@ class _EditEventSheetState extends State<EditEventSheet> {
   TimeOfDay? _eventTime;
   String? _playersPerTeam;
   String? _drawMethod;
+  int _eventDurationMinutes = 120;
+  bool _isRecurring = false;
   bool _isSaving = false;
 
   @override
@@ -64,6 +69,13 @@ class _EditEventSheetState extends State<EditEventSheet> {
     if (rawDraw != null && drawOptions.contains(rawDraw)) {
       _drawMethod = rawDraw;
     }
+
+    final rawDuration = widget.initialData['eventDurationMinutes'];
+    if (rawDuration is int && rawDuration > 0) {
+      _eventDurationMinutes = rawDuration;
+    }
+
+    _isRecurring = widget.initialData['isRecurring'] == true;
   }
 
   @override
@@ -88,6 +100,8 @@ class _EditEventSheetState extends State<EditEventSheet> {
         eventDateTime: eventDateTime,
         playersPerTeam: _playersPerTeam,
         drawMethod: _drawMethod,
+        eventDurationMinutes: _eventDurationMinutes,
+        isRecurring: _canEditRecurringOption ? _isRecurring : null,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -108,6 +122,13 @@ class _EditEventSheetState extends State<EditEventSheet> {
         setState(() => _isSaving = false);
       }
     }
+  }
+
+  bool get _canEditRecurringOption {
+    final creatorId = widget.initialData['creatorId']?.toString();
+    final currentUserId =
+        widget.currentUserId ?? FirebaseAuth.instance.currentUser?.uid;
+    return creatorId != null && creatorId == currentUserId;
   }
 
   @override
@@ -170,6 +191,38 @@ class _EditEventSheetState extends State<EditEventSheet> {
                 ],
                 onChanged: (val) => setState(() => _drawMethod = val),
               ),
+              _buildDropdown(
+                label: 'Duração do Evento',
+                value: _eventDurationMinutes.toString(),
+                items: const [
+                  '60',
+                  '90',
+                  '120',
+                  '150',
+                  '180',
+                  '240'
+                ],
+                onChanged: (val) {
+                  setState(() {
+                    _eventDurationMinutes = int.tryParse(val ?? '') ?? 120;
+                  });
+                },
+              ),
+              if (_canEditRecurringOption) ...[
+                const SizedBox(height: 8),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: const Text('Evento recorrente semanal'),
+                  subtitle: const Text(
+                    'Cria automaticamente uma nova cópia 7 dias após o término.',
+                  ),
+                  value: _isRecurring,
+                  onChanged: (value) {
+                    setState(() => _isRecurring = value ?? false);
+                  },
+                ),
+              ],
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,

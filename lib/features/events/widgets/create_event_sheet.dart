@@ -34,6 +34,8 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
 
   String? _playersPerTeam;
   String? _drawMethod;
+  int _eventDurationMinutes = 120;
+  bool _isRecurring = false;
 
   final _searchController = TextEditingController();
   List<AppUser> _allMembers = [];
@@ -324,6 +326,8 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
             _confirmationDeadlineTime!.minute),
         playersPerTeam: _playersPerTeam,
         drawMethod: _drawMethod,
+        eventDurationMinutes: _eventDurationMinutes,
+        isRecurring: _isRecurring,
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -418,6 +422,21 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                         },
                       ),
                       const SizedBox(height: 16),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        title: const Text('Evento recorrente semanal'),
+                        subtitle: const Text(
+                          'Cria automaticamente uma nova cópia 7 dias após o término.',
+                        ),
+                        value: _isRecurring,
+                        onChanged: (value) {
+                          setState(() {
+                            _isRecurring = value ?? false;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 16),
                       if (_isPoll) _buildPollOptions(),
                       if (!_isPoll)
                         _buildDateTimePicker(
@@ -483,6 +502,7 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                       _buildDropdown(
                           label: 'Jogadores por Time',
                           hint: 'Automático',
+                          currentValue: _playersPerTeam,
                           items: [
                             'Automático',
                             '2',
@@ -497,6 +517,7 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                       _buildDropdown(
                           label: 'Método de Sorteio',
                           hint: 'Aleatório',
+                          currentValue: _drawMethod,
                           items: [
                             'Aleatório',
                             'Balanceado Sequencial',
@@ -505,6 +526,24 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                           tooltipMessage:
                               'Aleatório: distribui sem critério de força.\n\nBalanceado Sequencial: monta os times tentando equilibrar a soma de habilidade.\n\nBalanceado Inteligente: mistura jogadores por faixas de habilidade antes de distribuir.',
                           onChanged: (val) => _drawMethod = val),
+                      _buildDropdown(
+                          label: 'Duração do Evento',
+                          hint: '120 min',
+                          currentValue: _eventDurationMinutes.toString(),
+                          items: const [
+                            '60',
+                            '90',
+                            '120',
+                            '150',
+                            '180',
+                            '240'
+                          ],
+                          onChanged: (val) {
+                            setState(() {
+                              _eventDurationMinutes =
+                                  int.tryParse(val ?? '') ?? 120;
+                            });
+                          }),
                       const SizedBox(height: 16),
                       const Text('Convidar Membros',
                           style: TextStyle(
@@ -745,6 +784,7 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
   Widget _buildDropdown(
       {required String label,
       required String hint,
+      required String? currentValue,
       required List<String> items,
       String? tooltipMessage,
       required void Function(String?) onChanged}) {
@@ -795,7 +835,7 @@ class _CreateEventSheetState extends State<CreateEventSheet> {
                 borderSide: BorderSide(color: Colors.grey[300]!)),
           ),
           hint: Text(hint),
-          value: items.contains(_playersPerTeam) ? _playersPerTeam : null,
+          value: items.contains(currentValue) ? currentValue : null,
           items: items.map((String value) {
             return DropdownMenuItem<String>(
               value: value == 'Automático' ? null : value,
