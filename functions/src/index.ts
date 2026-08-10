@@ -15,6 +15,8 @@ const COLLECTIONS = {
   USERS: "users",
 };
 const TIMEZONE = "America/Sao_Paulo";
+const RECURRING_INTERVAL_DAYS = 7;
+const DEFAULT_EVENT_DURATION_MINUTES = 120;
 
 export const onEventCreated = onDocumentCreated(
   `${COLLECTIONS.EVENTS}/{eventId}`,
@@ -128,6 +130,22 @@ export const sendDeadlineReminders = onSchedule(
   }
 );
 
+export const createRecurringEventCopies = onSchedule(
+  { schedule: "every 1 minutes", timeZone: TIMEZONE },
+  async () => {
+    const now = admin.firestore.Timestamp.now();
+    const recurringEvents = await db
+      .collection(COLLECTIONS.EVENTS)
+      .where("isRecurring", "==", true)
+      .where("eventDate", "<=", now)
+      .get();
+
+    await Promise.allSettled(
+      recurringEvents.docs.map((doc) => cloneRecurringEventIfNeeded(doc, now))
+    );
+  }
+);
+
 async function getGroupName(groupId: string): Promise<string> {
   try {
     const doc = await db.collection(COLLECTIONS.GROUPS).doc(groupId).get();
@@ -135,6 +153,117 @@ async function getGroupName(groupId: string): Promise<string> {
   } catch {
     return "Um grupo";
   }
+}
+
+async function cloneRecurringEventIfNeeded(
+  eventDoc: FirebaseFirestore.QueryDocumentSnapshot,
+  now: FirebaseFirestore.Timestamp
+) {
+  await db.runTransaction(async (transaction) => {
+    const freshDoc = await transaction.get(eventDoc.ref);
+    if (!freshDoc.exists) return;
+
+    const eventData = freshDoc.data();
+    if (!eventData || eventData.isRecurring !== true) return;
+    if (eventData.recurrenceNextEventId || eventData.recurrenceNextCreatedAt) {
+      return;
+    }
+
+    const rootEventId = eventData.recurrenceRootId || eventDoc.id;
+    const rootDoc =
+      rootEventId === eventDoc.id
+        ? freshDoc
+        : await transaction.get(db.collection(COLLECTIONS.EVENTS).doc(rootEventId));
+
+    if (!rootDoc.exists) return;
+    const rootData = rootDoc.data();
+    if (!rootData || rootData.isRecurring !== true) return;
+
+    const eventDate = eventData.eventDate as FirebaseFirestore.Timestamp | null;
+    if (!eventDate) return;
+
+    const eventDurationMinutes =
+      typeof eventData.eventDurationMinutes === "number"
+        ? eventData.eventDurationMinutes
+        : DEFAULT_EVENT_DURATION_MINUTES;
+    const eventEndMillis =
+      eventDate.toMillis() + eventDurationMinutes * 60 * 1000;
+    if (eventEndMillis > now.toMillis()) return;
+
+    const nextEventRef = db.collection(COLLECTIONS.EVENTS).doc();
+    const nextEventDate = new Date(
+      eventDate.toDate().getTime() + RECURRING_INTERVAL_DAYS * 24 * 60 * 60 * 1000
+    );
+
+    const nextEventData = buildRecurringCopy(
+      eventData,
+      nextEventDate,
+      eventDoc.id,
+      rootEventId
+    );
+
+    transaction.set(nextEventRef, nextEventData);
+    transaction.update(eventDoc.ref, {
+      recurrenceNextEventId: nextEventRef.id,
+      recurrenceNextCreatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+  });
+}
+
+function buildRecurringCopy(
+  eventData: FirebaseFirestore.DocumentData,
+  nextEventDate: Date,
+  parentEventId: string,
+  rootEventId: string
+): FirebaseFirestore.DocumentData {
+  const nextEventData: FirebaseFirestore.DocumentData = {
+    ...eventData,
+    eventDate: admin.firestore.Timestamp.fromDate(nextEventDate),
+    createdAt: admin.firestore.Timestamp.now(),
+    confirmedUids: [],
+    declinedUids: [],
+    teams: {},
+    isRecurring: true,
+    recurrenceParentId: parentEventId,
+    recurrenceRootId: rootEventId,
+    recurrenceNextEventId: null,
+    recurrenceNextCreatedAt: null,
+  };
+
+  delete nextEventData.record;
+  delete nextEventData.recordImageUrl;
+
+  if (eventData.confirmationDeadline instanceof admin.firestore.Timestamp) {
+    nextEventData.confirmationDeadline = admin.firestore.Timestamp.fromDate(
+      new Date(
+        eventData.confirmationDeadline.toDate().getTime() +
+          RECURRING_INTERVAL_DAYS * 24 * 60 * 60 * 1000
+      )
+    );
+  }
+
+  if (eventData.votingDeadline instanceof admin.firestore.Timestamp) {
+    nextEventData.votingDeadline = admin.firestore.Timestamp.fromDate(
+      new Date(
+        eventData.votingDeadline.toDate().getTime() +
+          RECURRING_INTERVAL_DAYS * 24 * 60 * 60 * 1000
+      )
+    );
+  }
+
+  if (Array.isArray(eventData.pollOptions)) {
+    nextEventData.pollOptions = eventData.pollOptions.map((option: any) => ({
+      dateTime: admin.firestore.Timestamp.fromDate(
+        new Date(
+          option.dateTime.toDate().getTime() +
+            RECURRING_INTERVAL_DAYS * 24 * 60 * 60 * 1000
+        )
+      ),
+      votes: [],
+    }));
+  }
+
+  return nextEventData;
 }
 
 function buildPayload(

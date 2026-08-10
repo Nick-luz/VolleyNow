@@ -192,7 +192,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     });
   }
 
-  void _showEditEventSheet(Map<String, dynamic> eventData) {
+  void _showEditEventSheet(
+      Map<String, dynamic> eventData, String? currentUserId) {
     showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -204,6 +205,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           eventId: widget.eventId,
           initialData: eventData,
           eventService: _eventService,
+          currentUserId: currentUserId,
         );
       },
     ).then((updated) {
@@ -299,7 +301,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                   EventConfigCard(
                     eventData: eventData,
                     canManageEvent: canManageEvent,
-                    onEditPressed: () => _showEditEventSheet(eventData),
+                    onEditPressed: () =>
+                        _showEditEventSheet(eventData, currentUserId),
                   ),
                 const SizedBox(height: 16),
                 if (!isPoll && isInvited)

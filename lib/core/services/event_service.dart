@@ -239,6 +239,8 @@ class EventService {
     DateTime? eventDateTime,
     String? playersPerTeam,
     String? drawMethod,
+    int? eventDurationMinutes,
+    bool? isRecurring,
   }) async {
     final eventRef = _firestore.collection('events').doc(eventId);
     final Map<String, dynamic> dataToUpdate = {};
@@ -250,6 +252,10 @@ class EventService {
       dataToUpdate['playersPerTeam'] = playersPerTeam;
     }
     if (drawMethod != null) dataToUpdate['drawMethod'] = drawMethod;
+    if (eventDurationMinutes != null) {
+      dataToUpdate['eventDurationMinutes'] = eventDurationMinutes;
+    }
+    if (isRecurring != null) dataToUpdate['isRecurring'] = isRecurring;
     if (dataToUpdate.isNotEmpty) {
       await eventRef.update(dataToUpdate);
     }
@@ -283,9 +289,13 @@ class EventService {
     List<DateTime>? pollOptions,
     String? playersPerTeam,
     String? drawMethod,
+    bool isRecurring = false,
+    int eventDurationMinutes = 120,
   }) async {
     final User? currentUser = _auth.currentUser;
     if (currentUser == null) throw Exception("Utilizador não está logado.");
+
+    final eventRef = _firestore.collection('events').doc();
 
     final Map<String, dynamic> dataToSave = {
       'groupId': groupId,
@@ -301,10 +311,16 @@ class EventService {
       'createdAt': Timestamp.now(),
       'playersPerTeam': playersPerTeam,
       'drawMethod': drawMethod,
+      'eventDurationMinutes': eventDurationMinutes,
       'teams': {},
       'isPoll': pollOptions != null && pollOptions.isNotEmpty,
       'eventDate':
           eventDateTime != null ? Timestamp.fromDate(eventDateTime) : null,
+      'isRecurring': isRecurring,
+      'recurrenceRootId': eventRef.id,
+      'recurrenceParentId': null,
+      'recurrenceNextEventId': null,
+      'recurrenceNextCreatedAt': null,
     };
 
     if (pollOptions != null && pollOptions.isNotEmpty) {
@@ -313,7 +329,7 @@ class EventService {
       }).toList();
     }
 
-    await _firestore.collection('events').add(dataToSave);
+    await eventRef.set(dataToSave);
   }
 
   Stream<int> getUpcomingEventsCount(String groupId) {
